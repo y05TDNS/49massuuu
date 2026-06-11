@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>49マス計算・アルティメット【4年生・引き算】</title>
+    <style>
+        /* --- 基本デザイン --- */
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            text-align: center;
+            background-color: #111; /* パチンコ台っぽく背景は引き締まった黒 */
+            color: #fff;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        h1 {
+            color: #ffcc00;
+            text-shadow: 0 0 10px #ff3300, 0 0 20px #ffcc00;
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            color: #aaa;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        /* --- ボタン群 --- */
+        .btn-container {
+            margin-bottom: 15px;
+        }
+        button {
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 0 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+            transition: 0.2s;
+        }
+        .btn-refresh { background-color: #555; color: white; }
+        .btn-judge { 
+            background: linear-gradient(45deg, #ff0055, #ffcc00); 
+            color: white;
+            font-size: 18px;
+            text-shadow: 1px 1px 2px #000;
+        }
+        button:active { transform: scale(0.95); }
+
+        /* --- 49マスグリッド --- */
+        table {
+            border-collapse: collapse;
+            margin: 20px auto;
+            background: #222;
+            box-shadow: 0 0 20px rgba(255,204,0,0.2);
+            border: 3px solid #ffcc00;
+        }
+        th, td {
+            border: 1px solid #444;
+            width: 70px;
+            height: 55px;
+            text-align: center;
+        }
+        th {
+            background-color: #333;
+            color: #00ffcc;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 0 0 5px #00ffcc;
+        }
+        .gray {
+            background-color: #ff3300;
+            color: white;
+            font-size: 24px;
+            text-shadow: 0 0 5px #fff;
+        }
+        
+        /* 入力フォーム */
+        .answer-input {
+            width: 90%;
+            height: 90%;
+            background: transparent;
+            border: none;
+            color: white;
+            text-align: center;
+            font-size: 22px;
+            font-weight: bold;
+            outline: none;
+        }
+        /* スロットの液晶風に入力中マスの背景を変える */
+        .answer-input:focus {
+            background-color: #443300;
+        }
+
+        /* 判定カラー */
+        .correct { background-color: rgba(0, 255, 0, 0.2) !important; box-shadow: inset 0 0 10px #00ff00; }
+        .wrong { background-color: rgba(255, 0, 0, 0.3) !important; box-shadow: inset 0 0 10px #ff0000; }
+
+        /* --- 🎰 脳汁炸裂・大当り演出 (隠し要素) --- */
+        #jackpot-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.9);
+            z-index: 9999;
+            justify-content: center;
+            align-content: center;
+            flex-direction: column;
+            animation: flashScreen 0.5s ease-out;
+        }
+        
+        /* プチュン（暗転からのフラッシュ） */
+        @keyframes flashScreen {
+            0% { background-color: #fff; }
+            10% { background-color: #000; }
+            30% { background-color: #fff; }
+            100% { background-color: rgba(0,0,0,0.9); }
+        }
+
+        /* レインボーに輝く文字 */
+        .rainbow-text {
+            font-size: 60px;
+            font-weight: 900;
+            letter-spacing: 5px;
+            background: linear-gradient(to right, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #8b00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 400% auto;
+            animation: rainbowFlow 2s linear infinite, scaleUp 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-shadow: 0 0 20px rgba(255,255,255,0.5);
+            margin: 10px 0;
+        }
+        .rainbow-sub {
+            font-size: 32px;
+            color: #ffcc00;
+            font-weight: bold;
+            text-shadow: 0 0 15px #ff3300;
+            animation: blink 0.5s infinite alternate;
+        }
+
+        @keyframes rainbowFlow {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+        @keyframes scaleUp {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+        @keyframes blink {
+            0% { opacity: 0.3; transform: scale(0.95); }
+            100% { opacity: 1; transform: scale(1.05); }
+        }
+
+        /* 金の紙吹雪アニメーション */
+        .confetti {
+            position: absolute;
+            width: 15px; height: 25px;
+            background-color: #ffcc00;
+            box-shadow: 0 0 10px #fff;
+            opacity: 0.8;
+            top: -10%;
+            animation: fall 3s linear infinite;
+        }
+        @keyframes fall {
+            0% { top: -10%; transform: translateX(0) rotate(0deg); }
+            100% { top: 110%; transform: translateX(100px) rotate(720deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>⚔️ 49マス計算 アルティメット ⚔️</h1>
+    <div class="subtitle">【4年生 引き算モード】全マスを支配し、神領域へ到達せよ！</div>
+
+    <div class="btn-container">
+        <button class="btn-refresh" onclick="window.location.reload();">🔄 もんだい変更</button>
+        <button class="btn-judge" onclick="judgeAnswers();">⚡ こたえあわせ（PUSH）</button>
+    </div>
+
+    <table>
+        <tr id="top-row">
+            <th class="gray">－</th>
+        </tr>
+        <tbody id="main-grid"></tbody>
+    </table>
+
+    <div id="jackpot-overlay" onclick="this.style.display='none';">
+        <div class="rainbow-text">🎉完全大当り🎉</div>
+        <div class="rainbow-text" style="font-size: 80px;">👑神領域達成👑</div>
+        <div class="rainbow-sub">▼ 画面をタッチして戻る ▼</div>
+        </div>
+
+    <script>
+        const topRow = document.getElementById('top-row');
+        const mainGrid = document.getElementById('main-grid');
+        
+        let topNums = [];
+        let sideNums = [];
+
+        // 1. 引く数（上側）：100〜500
+        for (let i = 0; i < 7; i++) {
+            let num = Math.floor(Math.random() * 401) + 100;
+            topNums.push(num);
+            let th = document.createElement('th');
+            th.textContent = num;
+            topRow.appendChild(th);
+        }
+
+        // 2. 引かれる数（左側）：501〜999 ＆ 入力マス生成
+        for (let j = 0; j < 7; j++) {
+            let num = Math.floor(Math.random() * 499) + 501;
+            sideNums.push(num);
+            
+            let tr = document.createElement('tr');
+            let thSide = document.createElement('th');
+            thSide.textContent = num;
+            tr.appendChild(thSide);
+            
+            for (let k = 0; k < 7; k++) {
+                let td = document.createElement('td');
+                // あとで判定しやすいように、正解の値をデータ属性(data-correct)に埋め込んでおく
+                let correctAns = num - topNums[k];
+                td.innerHTML = `<input type="number" class="answer-input" data-correct="${correctAns}">`;
+                tr.appendChild(td);
+            }
+            mainGrid.appendChild(tr);
+        }
+
+        // ⚡ 答え合わせ＆パチンコ風ギミック発動関数
+        function judgeAnswers() {
+            const inputs = document.querySelectorAll('.answer-input');
+            let allCorrect = true;
+            let missedCount = 0;
+
+            inputs.forEach(input => {
+                let userAnswer = parseInt(input.value, 10);
+                let correctAnswer = parseInt(input.getAttribute('data-correct'), 10);
+                let parentTd = input.parentElement;
+
+                if (userAnswer === correctAnswer) {
+                    parentTd.className = 'correct';
+                } else {
+                    parentTd.className = 'wrong';
+                    allCorrect = false;
+                    missedCount++;
+                }
+            });
+
+            // 🎉 もし全問正解（49マス完全ノーミス）なら大当り演出発動！！
+            if (allCorrect) {
+                triggerJackpot();
+            } else {
+                alert(`おしい！ あと ${missedCount} マス まちがえているよ！`);
+            }
+        }
+
+        // 🎰 スマスロ風・大当り演出
+        function triggerJackpot() {
+            const overlay = document.getElementById('jackpot-overlay');
+            overlay.style.display = 'flex';
+
+            // 金の紙吹雪を動的に30個生成（ロイロが重くならない絶妙な数）
+            // すでに古い紙吹雪があれば削除
+            const oldConfetti = overlay.querySelectorAll('.confetti');
+            oldConfetti.forEach(c => c.remove());
+
+            for (let i = 0; i < 30; i++) {
+                let confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + '%';
+                confetti.style.animationDelay = Math.random() * 2 + 's';
+                confetti.style.backgroundColor = ['#ffcc00', '#fff', '#ff3300', '#00ffcc'][Math.floor(Math.random() * 4)]; // 金・白・赤・緑のパチンコ柄
+                overlay.appendChild(confetti);
+            }
+        }
+    </script>
+
+</body>
+</html>
